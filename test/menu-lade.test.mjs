@@ -96,7 +96,7 @@ test("Plaats bericht heeft drie gratis tegels met een tip en de betaalde adverte
   const k = d.PLAATS_KOLOMMEN;
   assert.equal(k.length, 4, "vier tegels");
   assert.deepEqual(k.map((x) => x.kop), ["Stel een vraag", "Deel je ervaring", "Een leuk verhaal?", "Advertentie"]);
-  assert.deepEqual(k.map((x) => x.knop), ["Schrijf je vraag", "Schrijf je ervaring", "Schrijf je verhaal", "Naar de betaalpagina"]);
+  assert.deepEqual(k.map((x) => x.knop), ["Stel je vraag", "Deel je ervaring", "Publiceer je verhaal", "Naar de betaalpagina"]);
   for (const x of k.slice(0, 3)) {
     assert.equal(x.label, "GRATIS");
     assert.equal(x.pil, "gratis");

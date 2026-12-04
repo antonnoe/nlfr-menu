@@ -812,3 +812,21 @@ Bij groen komt er dus ook een POST, met `verdict: "groen"` en lege
 3. Op nederlanders.fr de oude embedcode vervangen door `embedcode-ning.html`
    met de echte Vercel-URL ingevuld.
 4. De oude Ning-pagina `/nlfr-menu-2` blijft voorlopig staan als noodfallback.
+
+## Netwerkbalk Communities Abroad (`canet.js`)
+
+Eén gedeelde balk voor alle platforms, geladen uit één bestand: `https://nlfr-menu.vercel.app/canet.js` (Cache-Control max-age=300, zie `vercel.json`). Het bestand staat in de wortel van de repo, niet in `public/`: een map `public/` maakt van een Vercel-project zonder framework de uitvoermap, en dan zou de rest van deze site niet meer worden geserveerd.
+
+Laadcode voor een gastsite, als eerste in de body:
+
+```html
+<div id="canet-slot" style="min-height:66px"></div><script src="https://nlfr-menu.vercel.app/canet.js" defer></script>
+```
+
+- Hoogte op desktop gemeten met Playwright (1280 en 955 breed): 66 px, dus geen verschuiving. Het script zet de hoogte van het slot na het plaatsen op de echte hoogte van de balk (ook bij venster verkleinen).
+- Alle CSS heeft het voorvoegsel `#canet`. Geen `canet-slot` op de pagina: de balk komt als eerste kind van body.
+- Regel 1: links naar de acht platforms, de link van de huidige site (hostnaam, www. genegeerd, `nederlandersfr.ning.com` telt als Nederlanders.fr) krijgt class `canet-hier`. Regel 2: de wervingsregel van de huidige site (onbekende host: die van Infofrankrijk) en de knop Word abonnee, voor iedereen.
+- Op nederlanders.fr/m en /m/... toont het script niets (het slot verdwijnt).
+- Nedergids-getal: 216 adressen in de view `nedergids_entries_public` (Supabase-project van Nedergids-v2, gemeten 04-12-2026), dus "200+" (naar beneden afgerond op honderdtallen); onder de 10.000 uit de opdracht.
+- Telefoon (breekpunt 700 px): CSS staat erin, het ontwerp wordt nog aangepast; nog niet gemeten.
+- Tests: `test/canet.test.mjs`. Schermafdrukken: `schermen/canet-*.png`.

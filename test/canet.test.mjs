@@ -83,3 +83,18 @@ test("vercel.json: canet.js met Cache-Control max-age=300", () => {
   assert.ok(h);
   assert.match(h.headers.find((k) => k.key === "Cache-Control").value, /max-age=300/);
 });
+
+test("in een iframe toont de balk niets en verdwijnt het slot", () => {
+  const verwijderd = [];
+  const slot = { parentNode: { removeChild: (el) => verwijderd.push(el) } };
+  const ctx = {
+    document: { body: {}, getElementById: (id) => (id === "canet-slot" ? slot : null), head: {}, createElement: () => { throw new Error("mag niets bouwen"); }, addEventListener() {} },
+    location: { hostname: "nieuws.infofrankrijk.com", pathname: "/inbed/zijbalk" },
+  };
+  ctx.window = { top: {}, self: ctx.window };
+  ctx.window.self = ctx.window;
+  vm.createContext(ctx);
+  vm.runInContext(bron, ctx);
+  assert.equal(ctx.window.canet.ingekaderd(), true);
+  assert.deepEqual(verwijderd, [slot]);
+});

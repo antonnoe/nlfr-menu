@@ -166,12 +166,22 @@
       slot.removeAttribute("id");
       slot.textContent = "";
       slot.appendChild(nav);
-      var pas = function () { slot.style.minHeight = nav.offsetHeight + "px"; };
+      var pas = function () { zetHoogte(nav, slot); };
       pas();
       window.addEventListener("resize", pas);
     } else {
       document.body.insertBefore(nav, document.body.firstChild);
+      zetHoogte(nav, null);
+      window.addEventListener("resize", function () { zetHoogte(nav, null); });
     }
+  }
+
+  // Echte hoogte van de balk: voor het slot (geen verschuiving) en als CSS-variabele
+  // --canet-h op <html>, voor schermen die de hele hoogte vullen (calc(100dvh - var(--canet-h))).
+  function zetHoogte(nav, slot) {
+    var h = nav.offsetHeight;
+    if (slot) slot.style.minHeight = h + "px";
+    document.documentElement.style.setProperty("--canet-h", h + "px");
   }
 
   // Voor tests en voor wie de regels wil nalezen; geen bijwerkingen.

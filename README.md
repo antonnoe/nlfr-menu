@@ -828,5 +828,6 @@ Laadcode voor een gastsite, als eerste in de body:
 - Regel 1: links naar de acht platforms, de link van de huidige site (hostnaam, www. genegeerd, `nederlandersfr.ning.com` telt als Nederlanders.fr) krijgt class `canet-hier`. Regel 2: de wervingsregel van de huidige site (onbekende host: die van Infofrankrijk) en de knop Word abonnee, voor iedereen.
 - Op nederlanders.fr/m en /m/... toont het script niets (het slot verdwijnt).
 - Nedergids-getal: 216 adressen in de view `nedergids_entries_public` (Supabase-project van Nedergids-v2, gemeten 04-12-2026), dus "200+" (naar beneden afgerond op honderdtallen); onder de 10.000 uit de opdracht.
+- Het script zet de gemeten hoogte van de balk als CSS-variabele `--canet-h` op `<html>`. Een gastscherm dat de hele hoogte vult gebruikt `calc(100dvh - var(--canet-h, 66px))`.
 - Telefoon (breekpunt 700 px): CSS staat erin, het ontwerp wordt nog aangepast; nog niet gemeten.
 - Tests: `test/canet.test.mjs`. Schermafdrukken: `schermen/canet-*.png`.

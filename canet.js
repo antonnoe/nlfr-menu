@@ -65,6 +65,10 @@
     return p === "/m" || p.indexOf("/m/") === 0;
   }
 
+  function ingekaderd() {
+    try { return window.top !== window.self; } catch (e) { return true; }
+  }
+
   var CSS =
     "#canet{all:initial;display:block;position:relative;width:100%;box-sizing:border-box;" +
     "font-family:Manrope,Mulish,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
@@ -148,6 +152,12 @@
 
   function plaats() {
     if (document.getElementById("canet")) return;
+    // Nooit in een iframe (zijbalk, PEIL-blok, embeds): daar hoort geen netwerkbalk.
+    if (ingekaderd()) {
+      var kader = document.getElementById("canet-slot");
+      if (kader && kader.parentNode) kader.parentNode.removeChild(kader);
+      return;
+    }
     if (verborgen(location.hostname, location.pathname)) {
       var leeg = document.getElementById("canet-slot");
       if (leeg && leeg.parentNode) leeg.parentNode.removeChild(leeg);
@@ -185,7 +195,7 @@
   }
 
   // Voor tests en voor wie de regels wil nalezen; geen bijwerkingen.
-  window.canet = { voor: voor, verborgen: verborgen, sleutelVoor: sleutelVoor, abonnement: ABONNEMENT };
+  window.canet = { voor: voor, ingekaderd: ingekaderd, verborgen: verborgen, sleutelVoor: sleutelVoor, abonnement: ABONNEMENT };
 
   if (typeof document === "undefined") return;
   if (document.body) plaats();

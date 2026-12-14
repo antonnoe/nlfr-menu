@@ -73,9 +73,10 @@ test("Poppins en Mulish staan nog wel vooraan, voor wie ze lokaal heeft", () => 
 // Manrope en Source Serif 4 (zelfde als nieuws.infofrankrijk.com, docs/huisstijl). Dat is een
 // bewuste keuze voor alleen dit beheerscherm; het menu (index.html) en Nu actueel (actueel.html)
 // blijven zonder webfonts, daarvoor gelden de tests hierboven ongewijzigd.
-test("redactie.html: huisstijlletters via Google Fonts, met terugval op het systeemfont", () => {
+test("redactie.html: huisstijlletters zelf gehost, met terugval op het systeemfont", () => {
   const s = lees("redactie.html");
-  assert.match(s, /fonts\.googleapis\.com\/css2\?family=Manrope[^"]*family=Source\+Serif\+4/);
+  assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(s));
+  assert.match(s, /href="\/fonts\/fonts-redactie\.css"/);
   assert.match(s, /body\{[^}]*font-family:Manrope,system-ui/);
   assert.match(s, /\.t\{font-family:"Source Serif 4",Georgia/);
 });

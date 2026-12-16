@@ -181,7 +181,7 @@ test("/redactie heeft vijf plekken, Ja/Alleen zijbalk/Nee en Plaats zo, en behee
 
 test("/redactie is de ene ingang: tandwiel, login en /selectie verwijzen ernaar; /review blijft", () => {
   const rd = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(rd("../index.html"), /\["Redactie","\/redactie"/);
+  assert.match(rd("../index.html"), /\["Redactie","https:\/\/nieuws\.infofrankrijk\.com\/redactie"/);
   assert.match(rd("../login.html"), /return "\/redactie"/);
   assert.match(rd("../api/auth-callback.js"), /stuurDoor\(res, "\/redactie"\)/);
   assert.match(rd("../archief/selectie.html"), /url=\/redactie/);

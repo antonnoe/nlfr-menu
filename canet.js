@@ -153,18 +153,18 @@
   // ---- Mededeling verhuizing Nederlanders.fr (alleen www.nederlanders.fr en nederlanders.fr) ----
   // Staat los van de netwerkbalk: elke fout hier wordt opgevangen en laat de balk met rust.
   var MED_HOSTS = ["www.nederlanders.fr", "nederlanders.fr"];
-  var MED_VERHUISDAG = "2026-12-19";
-  var MED_EINDE = "2026-12-20"; // vanaf deze dag (Parijs) verdwijnt de balk altijd
+  var MED_VERHUISDAG = "2026-12-21";
+  var MED_EINDE = "2026-12-22"; // vanaf deze dag (Parijs) verdwijnt de balk altijd
   var MED_LINK = "https://account.infofrankrijk.com/hulp";
   var MED_V2 = "https://v2.nederlanders.fr/start";
 
-  // Drie korte alinea's met elk een kopje. Op de verhuisdag vervalt "nu al" en "tot zaterdag".
+  // Drie korte alinea's met elk een kopje. Op de verhuisdag vervalt "nu al" en "tot maandag".
   function mededelingUitleg(nu) {
     var dag = datumParijs(nu) === MED_VERHUISDAG;
     return [
       { kop: dag ? "Zo log je in" : "Inloggen kan nu al",
         tekst: "Vul op de nieuwe site het e-mailadres in waarmee je je ooit aanmeldde, of je naam op Nederlanders.fr. Je krijgt een inloglink per mail." +
-          (dag ? "" : " Berichten plaats je tot zaterdag nog gewoon hier.") },
+          (dag ? "" : " Berichten plaats je tot maandag nog gewoon hier.") },
       { kop: "Veiliger zonder wachtwoord",
         tekst: "Er is geen wachtwoord meer dat iemand kan raden of stelen. De link werkt \u00e9\u00e9n keer en komt alleen in jouw mailbox. " +
           "Daarna kun je inloggen met je vingerafdruk, gezicht of schermcode. Die blijven op je eigen apparaat." },
@@ -184,7 +184,7 @@
   }
 
   function mededelingRegel(nu) {
-    var begin = datumParijs(nu) === MED_VERHUISDAG ? "Vandaag verhuist" : "Zaterdag 19 december verhuist";
+    var begin = datumParijs(nu) === MED_VERHUISDAG ? "Vandaag verhuist" : "Maandag 21 december verhuist";
     return begin + " Nederlanders.fr naar een nieuw huis, op hetzelfde adres.";
   }
 

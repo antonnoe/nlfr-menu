@@ -1,4 +1,4 @@
-// Mededeling verhuizing: alleen op NING-pagina's van www.nederlanders.fr en nederlanders.fr, weg vanaf 20-12-2026.
+// Mededeling verhuizing: alleen op NING-pagina's van www.nederlanders.fr en nederlanders.fr, weg vanaf 22-12-2026.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,18 +23,18 @@ test("alleen de twee nederlanders.fr-hosts, per host bewezen", () => {
 });
 
 test("niet-NING-pagina (nieuw platform): geen balk", () => {
-  assert.equal(m.actief("www.nederlanders.fr", nieuw, dag("2026-12-19T10:00:00Z")), false);
+  assert.equal(m.actief("www.nederlanders.fr", nieuw, dag("2026-12-21T10:00:00Z")), false);
 });
 
-test("weg vanaf 20-12-2026 (Parijs)", () => {
-  assert.equal(m.actief("www.nederlanders.fr", ning, dag("2026-12-19T22:30:00Z")), true);
-  assert.equal(m.actief("www.nederlanders.fr", ning, dag("2026-12-19T23:00:00Z")), false);
+test("weg vanaf 22-12-2026 (Parijs)", () => {
+  assert.equal(m.actief("www.nederlanders.fr", ning, dag("2026-12-21T22:30:00Z")), true);
+  assert.equal(m.actief("www.nederlanders.fr", ning, dag("2026-12-21T23:00:00Z")), false);
   assert.equal(m.actief("www.nederlanders.fr", ning, dag("2027-01-05T12:00:00Z")), false);
 });
 
-test("tekst: zaterdag 19-12 begint met Vandaag", () => {
-  assert.equal(m.regel(dag("2026-12-17T10:00:00Z")), "Zaterdag 19 december verhuist Nederlanders.fr naar een nieuw huis, op hetzelfde adres.");
-  assert.equal(m.regel(dag("2026-12-19T09:00:00Z")), "Vandaag verhuist Nederlanders.fr naar een nieuw huis, op hetzelfde adres.");
+test("tekst: maandag 21-12 begint met Vandaag", () => {
+  assert.equal(m.regel(dag("2026-12-17T10:00:00Z")), "Maandag 21 december verhuist Nederlanders.fr naar een nieuw huis, op hetzelfde adres.");
+  assert.equal(m.regel(dag("2026-12-21T09:00:00Z")), "Vandaag verhuist Nederlanders.fr naar een nieuw huis, op hetzelfde adres.");
 });
 
 test("geen tracking of cookies in de mededeling", () => {
@@ -42,11 +42,11 @@ test("geen tracking of cookies in de mededeling", () => {
   assert.ok(!/cookie|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(blok.replace(/geen cookies/g, "")));
 });
 
-test("uitleg v2: kopjes, 'nu al' en 'tot zaterdag' vervallen op de verhuisdag", () => {
+test("uitleg v2: kopjes, 'nu al' en 'tot maandag' vervallen op de verhuisdag", () => {
   const voor = m.uitleg(dag("2026-12-17T10:00:00Z"));
   assert.equal(voor.map((u) => u.kop).join("|"), ["Inloggen kan nu al", "Veiliger zonder wachtwoord", "Je gegevens"].join("|"));
-  assert.match(voor[0].tekst, /tot zaterdag nog gewoon hier/);
-  const dagu = m.uitleg(dag("2026-12-19T09:00:00Z"));
+  assert.match(voor[0].tekst, /tot maandag nog gewoon hier/);
+  const dagu = m.uitleg(dag("2026-12-21T09:00:00Z"));
   assert.equal(dagu[0].kop, "Zo log je in");
-  assert.doesNotMatch(dagu[0].tekst, /zaterdag/);
+  assert.doesNotMatch(dagu[0].tekst, /maandag/);
 });

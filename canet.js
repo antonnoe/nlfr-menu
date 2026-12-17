@@ -156,9 +156,22 @@
   var MED_VERHUISDAG = "2026-12-19";
   var MED_EINDE = "2026-12-20"; // vanaf deze dag (Parijs) verdwijnt de balk altijd
   var MED_LINK = "https://account.infofrankrijk.com/hulp";
-  var MED_UITLEG = "Je logt in met het e-mailadres waarmee je je ooit aanmeldde, of met je naam op Nederlanders.fr. " +
-    "Je krijgt een inloglink per mail, een wachtwoord is niet meer nodig. Je berichten en reacties verhuizen mee. " +
-    "Tijdens de verhuizing kun je meelezen, maar even niet plaatsen.";
+  var MED_V2 = "https://v2.nederlanders.fr/start";
+
+  // Drie korte alinea's met elk een kopje. Op de verhuisdag vervalt "nu al" en "tot zaterdag".
+  function mededelingUitleg(nu) {
+    var dag = datumParijs(nu) === MED_VERHUISDAG;
+    return [
+      { kop: dag ? "Zo log je in" : "Inloggen kan nu al",
+        tekst: "Vul op de nieuwe site het e-mailadres in waarmee je je ooit aanmeldde, of je naam op Nederlanders.fr. Je krijgt een inloglink per mail." +
+          (dag ? "" : " Berichten plaats je tot zaterdag nog gewoon hier.") },
+      { kop: "Veiliger zonder wachtwoord",
+        tekst: "Er is geen wachtwoord meer dat iemand kan raden of stelen. De link werkt \u00e9\u00e9n keer en komt alleen in jouw mailbox. " +
+          "Daarna kun je inloggen met je vingerafdruk, gezicht of schermcode. Die blijven op je eigen apparaat." },
+      { kop: "Je gegevens",
+        tekst: "Je berichten en je profiel staan voortaan in een database in Frankfurt, in de Europese Unie." }
+    ];
+  }
 
   // Datum (jjjj-mm-dd) in Parijs.
   function datumParijs(nu) {
@@ -198,14 +211,20 @@
     "letter-spacing:normal;text-transform:none}" +
     "#canet-med .med-rij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 12px}" +
     "#canet-med .med-tekst{flex:1 1 280px;min-width:0;font-size:17px;font-weight:600;color:#2b2623;overflow-wrap:anywhere}" +
+    "#canet-med .med-kijk{flex:none;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;" +
+    "font-size:17px;font-weight:700;line-height:1.2;text-decoration:none;border:2px solid #800000;background:#800000;color:#fff}" +
+    "#canet-med .med-kijk:hover{background:#5a0000;border-color:#5a0000;color:#fff}" +
+    "#canet-med .med-knoppen{flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:8px}" +
+    "#canet-med .med-uitleg h3{font-size:17px;font-weight:800;color:#800000;margin:12px 0 2px}" +
     "#canet-med button{flex:none;min-height:48px;padding:0 20px;border-radius:999px;font-size:17px;font-weight:700;" +
     "line-height:1.2;cursor:pointer;border:2px solid #800000;background:#800000;color:#fff}" +
     "#canet-med button:hover{background:#5a0000;border-color:#5a0000}" +
+    "#canet-med button.med-open{background:#fff;color:#800000}#canet-med button.med-open:hover{background:#f7efef;color:#5a0000}" +
     "#canet-med button.med-sluit{background:#fff;color:#800000}" +
     "#canet-med button.med-sluit:hover{background:#f7efef;color:#5a0000}" +
     "#canet-med .med-uitleg{padding:4px 12px 12px;border-top:1px solid #e5e0dc;background:#f7efef}" +
     "#canet-med .med-uitleg[hidden]{display:none}" +
-    "#canet-med .med-uitleg p{font-size:17px;font-weight:400;color:#2b2623;margin:10px 0;overflow-wrap:anywhere}" +
+    "#canet-med .med-uitleg p{font-size:17px;font-weight:400;color:#2b2623;margin:0 0 4px;overflow-wrap:anywhere}" +
     "#canet-med .med-uitleg a{display:inline-block;padding:12px 0;min-height:48px;font-size:17px;font-weight:600;" +
     "color:#800000;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}" +
     "#canet-med a:hover{color:#5a0000}" +
@@ -219,18 +238,27 @@
     wrap.setAttribute("aria-label", "Mededeling verhuizing");
     var rij = maak("div", "med-rij");
     rij.appendChild(maak("span", "med-tekst", mededelingRegel(nu)));
+    var knoppen = maak("div", "med-knoppen");
+    var kijk = maak("a", "med-kijk", "Neem vast een kijkje");
+    kijk.href = MED_V2;
+    knoppen.appendChild(kijk);
     var open = maak("button", "med-open", "Zo kom je binnen");
     open.type = "button";
     open.setAttribute("aria-expanded", "false");
     open.setAttribute("aria-controls", "canet-med-uitleg");
-    rij.appendChild(open);
+    knoppen.appendChild(open);
+    rij.appendChild(knoppen);
     wrap.appendChild(rij);
 
     var uitleg = maak("div", "med-uitleg");
     uitleg.id = "canet-med-uitleg";
     uitleg.hidden = true;
-    uitleg.appendChild(maak("p", "", MED_UITLEG));
+    mededelingUitleg(nu).forEach(function (u) {
+      uitleg.appendChild(maak("h3", "", u.kop));
+      uitleg.appendChild(maak("p", "", u.tekst));
+    });
     var p2 = maak("p");
+    p2.style.marginTop = "8px";
     var a = maak("a", "", "Kun je niet meer bij je oude e-mailadres?");
     a.href = MED_LINK;
     p2.appendChild(a);
@@ -315,7 +343,7 @@
 
   // Voor tests en voor wie de regels wil nalezen; geen bijwerkingen.
   window.canet = { voor: voor, ingekaderd: ingekaderd, verborgen: verborgen, sleutelVoor: sleutelVoor, abonnement: ABONNEMENT,
-    mededeling: { actief: mededelingActief, regel: mededelingRegel, datum: datumParijs } };
+    mededeling: { actief: mededelingActief, regel: mededelingRegel, uitleg: mededelingUitleg, datum: datumParijs } };
 
   if (typeof document === "undefined") return;
   if (document.body) plaats();

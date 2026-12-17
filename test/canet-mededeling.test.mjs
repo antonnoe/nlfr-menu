@@ -41,3 +41,12 @@ test("geen tracking of cookies in de mededeling", () => {
   const blok = bron.slice(bron.indexOf("Mededeling verhuizing"), bron.indexOf("function plaats()"));
   assert.ok(!/cookie|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(blok.replace(/geen cookies/g, "")));
 });
+
+test("uitleg v2: kopjes, 'nu al' en 'tot zaterdag' vervallen op de verhuisdag", () => {
+  const voor = m.uitleg(dag("2026-12-17T10:00:00Z"));
+  assert.deepEqual(voor.map((u) => u.kop), ["Inloggen kan nu al", "Veiliger zonder wachtwoord", "Je gegevens"]);
+  assert.match(voor[0].tekst, /tot zaterdag nog gewoon hier/);
+  const dagu = m.uitleg(dag("2026-12-19T09:00:00Z"));
+  assert.equal(dagu[0].kop, "Zo log je in");
+  assert.doesNotMatch(dagu[0].tekst, /zaterdag/);
+});

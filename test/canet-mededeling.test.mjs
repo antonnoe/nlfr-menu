@@ -44,7 +44,7 @@ test("geen tracking of cookies in de mededeling", () => {
 
 test("uitleg v2: kopjes, 'nu al' en 'tot zaterdag' vervallen op de verhuisdag", () => {
   const voor = m.uitleg(dag("2026-12-17T10:00:00Z"));
-  assert.deepEqual(voor.map((u) => u.kop), ["Inloggen kan nu al", "Veiliger zonder wachtwoord", "Je gegevens"]);
+  assert.equal(voor.map((u) => u.kop).join("|"), ["Inloggen kan nu al", "Veiliger zonder wachtwoord", "Je gegevens"].join("|"));
   assert.match(voor[0].tekst, /tot zaterdag nog gewoon hier/);
   const dagu = m.uitleg(dag("2026-12-19T09:00:00Z"));
   assert.equal(dagu[0].kop, "Zo log je in");

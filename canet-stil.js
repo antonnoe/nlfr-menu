@@ -90,13 +90,13 @@
     "#canet-stil *{box-sizing:border-box;margin:0;font-family:inherit;letter-spacing:normal;text-transform:none}" +
     "#canet-stil .cs-balk{display:flex;align-items:center;gap:18px;height:48px;padding:0 16px;background:#fff;" +
     "box-shadow:inset 0 -1px rgba(128,0,0,.12)}" +
-    "#canet-stil .cs-balk a{flex:none;display:block;padding:14px 0;color:#3d3732;font-size:15px;line-height:20px;font-weight:500;" +
+    "#canet-stil .cs-balk a{flex:none;display:block;padding:14px 4px;margin:0 -4px;color:#3d3732;font-size:15px;line-height:20px;font-weight:500;" +
     "text-decoration:none;white-space:nowrap;background:none;border:0}" +
     "#canet-stil .cs-balk a:hover{text-decoration:underline;text-underline-offset:4px}" +
     "#canet-stil .cs-balk a.cs-hier{color:#231f1c;font-weight:800}" +
     "#canet-stil .cs-balk a.cs-ca{margin-left:auto}" +
     "#canet-stil .cs-balk a.cs-abo{color:#800000;font-weight:800}" +
-    "#canet-stil .cs-knop{display:none;align-items:center;gap:6px;height:48px;padding:0;border:0;border-radius:0;background:none;" +
+    "#canet-stil .cs-knop{display:none;align-items:center;gap:6px;height:48px;padding:0 4px;margin:0 -4px;border:0;border-radius:0;background:none;" +
     "color:#3d3732;font-size:15px;line-height:20px;font-weight:500;cursor:pointer;-webkit-appearance:none;appearance:none}" +
     "#canet-stil .cs-knop svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;" +
     "stroke-linecap:round;stroke-linejoin:round}" +

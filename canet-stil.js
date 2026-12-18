@@ -168,7 +168,10 @@
       balk.appendChild(a);
     });
     var ca = link(CA, "cs-ca" + (CA.sleutel === hier ? " cs-hier" : ""));
-    if (CA.sleutel === hier) ca.setAttribute("aria-current", "true");
+    if (CA.sleutel === hier) {
+      ca.setAttribute("aria-current", "true");
+      if (thuis) ca.href = thuis;
+    }
     balk.appendChild(ca);
     balk.appendChild(link({ tekst: "Word abonnee", url: abonnement }, "cs-abo"));
     nav.appendChild(balk);

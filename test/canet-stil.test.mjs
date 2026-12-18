@@ -76,6 +76,7 @@ test("data-thuis: alleen de eigen naam krijgt een ander adres, zonder het kenmer
   assert.deepEqual(thuis.slice(1), gewoon.slice(1));
   for (const w of ["", null, "javascript:alert(1)", "//elders.nl"]) assert.equal(stil.thuisVoor(w), "", String(w));
   assert.deepEqual(links({ "data-site": "infofrankrijk.com", "data-thuis": "javascript:alert(1)" }), gewoon);
+  assert.deepEqual(links({ "data-site": "communitiesabroad.com", "data-thuis": "/" }).filter((l) => l[1] === "/").map((l) => l[0]), ["Communities Abroad"]);
   // een andere site blijft naar het lijstadres van Infofrankrijk wijzen
   assert.ok(links({ "data-site": "nederlanders.fr" }).some(([t, h]) => t === "Infofrankrijk" && h === "https://infofrankrijk.com/"));
 });

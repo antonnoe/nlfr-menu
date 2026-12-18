@@ -22,6 +22,8 @@
  * Instellen per site, op het slot of op de script-tag:
  *   data-abonnement="https://..."   adres van Word abonnee (standaard Infofrankrijk)
  *   data-site="nederlanders.fr"     welke site vet staat (standaard de hostnaam)
+ *   data-thuis="/"                  adres achter de vette naam, voor een site die (nog) op een ander adres staat dan in de
+ *                                   lijst (nieuwe Infofrankrijk op www, 18-12-2026); zonder dit kenmerk verandert er niets
  *
  * Vanaf 1024 px alle sites naast elkaar; smaller "Onze sites" met een uitklaplijst.
  * De balk is altijd 48 px hoog. Alle CSS heeft het voorvoegsel #canet-stil.
@@ -79,6 +81,12 @@
     return /^(https?:\/\/|\/(?!\/))/i.test(w) ? w : ABONNEMENT;
   }
 
+  // Zelfde regel voor het adres van de site zelf; leeg of ongeldig betekent: het adres uit de lijst.
+  function thuisVoor(waarde) {
+    var w = String(waarde || "").trim();
+    return /^(https?:\/\/|\/(?!\/))/i.test(w) ? w : "";
+  }
+
   function ingekaderd() {
     try { return window.top !== window.self; } catch (e) { return true; }
   }
@@ -129,7 +137,7 @@
     return a;
   }
 
-  function bouwNav(host, abonnement) {
+  function bouwNav(host, abonnement, thuis) {
     var hier = voor(host).hier;
     var nav = maak("nav");
     nav.id = "canet-stil";
@@ -149,6 +157,7 @@
       var a = link(l, "cs-site");
       if (l.sleutel === hier) {
         a.className += " cs-hier";
+        if (thuis) a.href = thuis;
         a.setAttribute("aria-current", "true");
       } else {
         // De uitklaplijst noemt de andere sites; waar je bent staat al in de kop eronder.
@@ -159,7 +168,10 @@
       balk.appendChild(a);
     });
     var ca = link(CA, "cs-ca" + (CA.sleutel === hier ? " cs-hier" : ""));
-    if (CA.sleutel === hier) ca.setAttribute("aria-current", "true");
+    if (CA.sleutel === hier) {
+      ca.setAttribute("aria-current", "true");
+      if (thuis) ca.href = thuis;
+    }
     balk.appendChild(ca);
     balk.appendChild(link({ tekst: "Word abonnee", url: abonnement }, "cs-abo"));
     nav.appendChild(balk);
@@ -194,7 +206,7 @@
     stijl.appendChild(document.createTextNode(CSS));
     (document.head || document.documentElement).appendChild(stijl);
 
-    var nav = bouwNav(kies("data-site") || location.hostname, abonnementVoor(kies("data-abonnement")));
+    var nav = bouwNav(kies("data-site") || location.hostname, abonnementVoor(kies("data-abonnement")), thuisVoor(kies("data-thuis")));
     if (slot) {
       // Het slot wordt de balk: dezelfde 48 px, en het groeit alleen mee met de open lijst.
       slot.removeAttribute("id");
@@ -209,7 +221,7 @@
   }
 
   // Voor tests en voor wie de lijst wil nalezen; geen bijwerkingen.
-  window.canetStil = { voor: voor, sleutelVoor: sleutelVoor, ingekaderd: ingekaderd, abonnementVoor: abonnementVoor, abonnement: ABONNEMENT };
+  window.canetStil = { voor: voor, sleutelVoor: sleutelVoor, ingekaderd: ingekaderd, abonnementVoor: abonnementVoor, thuisVoor: thuisVoor, abonnement: ABONNEMENT };
 
   if (typeof document === "undefined") return;
   if (document.body) plaats();

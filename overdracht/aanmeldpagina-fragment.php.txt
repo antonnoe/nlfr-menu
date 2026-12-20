@@ -14,7 +14,8 @@
  *                een klein script. Het oude menu, de netwerkbalk, de oude voettekst en de zwevende
  *                blokken worden op die pagina's verborgen met CSS.
  * WAT HET NIET DOET  Geen wijziging in Divi, de header-template, de Café Claude-knop, PMS, Stripe, PayPal,
- *                e-mails of de database. Geen velden, waarden of knopteksten van het formulier gewijzigd.
+ *                e-mails of de database. Geen velden of knopteksten gewijzigd; het land wordt gekozen met vakjes die het
+ *                bestaande landveld van PMS invullen.
  *                Niets in het beheer en niets op andere pagina's.
  * AFHANKELIJK VAN  Het bestaande fragment met id "if-reg-css" / "if-reg-js" (volgorde van het formulier,
  *                vinkje bedrijf). Dat blijft aan staan.
@@ -45,12 +46,11 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 		return $klassen;
 	} );
 
-	/** Kop en uitleg. */
+	/** Kop en uitleg, als tekst. */
 	function if_afreken_kop() {
-		static $klaar = false;
 		$pagina = if_afreken_pagina();
-		if ( $klaar || ! $pagina ) { return; }
-		$klaar    = true;
+		if ( ! $pagina ) { return ''; }
+		ob_start();
 		$ingelogd = is_user_logged_in();
 		?>
 <header class="ifa-kop">
@@ -88,14 +88,23 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 			?>
 <section class="ifa-uitleg"><h1><?php echo esc_html( $titels[ $pagina ] ); ?></h1></section>
 		<?php endif;
+		return trim( ob_get_clean() );
 	}
-	/* Niet via wp_body_open: Divi gooit die uitvoer weg bij een eigen header-template (gemeten 20-12-2026). De kop komt in wp_footer, CSS en het script zetten hem bovenaan. */
+	/* Kop en uitleg staan vóór het formulier in de broncode en worden daar direct naar de bovenkant van de pagina gezet, dus zonder verspringen.
+	   Niet via wp_body_open: Divi gooit die uitvoer weg bij een eigen header-template (gemeten 20-12-2026). De paginatekst (the_content) blijft wel staan. */
+	add_filter( 'the_content', function ( $inhoud ) {
+		static $al = false;
+		if ( $al || ! if_afreken_pagina() || ! in_the_loop() || ! is_main_query() || ! did_action( 'wp_head' ) || doing_action( 'wp_head' ) ) { return $inhoud; }
+		if ( (int) get_the_ID() !== (int) get_queried_object_id() ) { return $inhoud; }
+		$al = true;
+		return if_afreken_kop() . '<script>(function(d){["ifa-uitleg","ifa-kop"].forEach(function(k){var e=d.querySelector("."+k);if(e){d.body.insertBefore(e,d.body.firstChild);}});d.body.classList.add("ifa-regel-staat");})(document);</script>' . $inhoud;
+	}, 9999 );
 
-	/** Kop, voet en klein script, onderaan de broncode; CSS zet de kop bovenaan. */
+	/** Voet en scripts, onderaan de broncode. De kop staat hier nogmaals als reserve (onzichtbaar), voor het geval hij hierboven niet is doorgekomen. */
 	add_action( 'wp_footer', function () {
 		$pagina = if_afreken_pagina();
 		if ( ! $pagina ) { return; }
-		if_afreken_kop();
+		echo '<template id="ifa-reserve">' . if_afreken_kop() . '</template>'; // phpcs:ignore
 		?>
 <footer class="ifa-voet">
 	<nav aria-label="Voorwaarden en contact">
@@ -111,12 +120,12 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 (function () {
 	/* Alleen tekst en adressen; het formulier zelf, de velden en het versturen blijven ongemoeid. */
 	try {
-		/* Kop en uitleg ook in de volgorde van de broncode bovenaan (toetsenbord en schermlezer) */
-		var kop = document.querySelector('body > .ifa-kop'), uit = document.querySelector('body > .ifa-uitleg');
-		if (uit) { document.body.insertBefore(uit, document.body.firstChild); }
-		if (kop) { document.body.insertBefore(kop, document.body.firstChild); }
+		/* Reserve: kop niet doorgekomen via de paginatekst, dan alsnog bovenaan */
+		var reserve = document.getElementById('ifa-reserve');
+		if (reserve && !document.querySelector('.ifa-kop')) { document.body.insertBefore(reserve.content.cloneNode(true), document.body.firstChild); }
 		/* Aanmelden: prijs en verlenging vlak boven de knop van Stripe of PayPal */
 		var aankoop = document.querySelector('#pms_register-form .pms-price-breakdown__holder');
+		if (!aankoop) { document.body.classList.remove('ifa-regel-staat'); } /* dan blijft de verlengregel in de uitleg staan */
 		if (aankoop && !document.querySelector('.ifa-regel')) {
 			var p = document.createElement('p');
 			p.className = 'ifa-regel';
@@ -135,6 +144,121 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 	} catch (e) {}
 })();
 </script>
+<script id="ifa-hulp-js">
+(function () {
+	/* Na een fout: naar de bovenste zichtbare melding rollen en dat veld de focus geven. Kijkt alleen mee; versturen en controleren doet de plugin. */
+	try {
+		var form = document.querySelector('#pms_register-form'), FOUT = '.pms_field-errors-wrapper, .pms-stripe-error-message, .pms-form-errors-wrapper, .pms-payment-error';
+		var zichtbaar = function (e) { return e.getClientRects().length > 0 && e.textContent.trim() !== ''; };
+		var geklikt = 0, wacht;
+		var naarFout = function () {
+			var lijst = Array.prototype.filter.call(document.querySelectorAll(FOUT), function (e) {
+				/* Het btw-nummer wordt al tijdens het typen gecontroleerd: dan niet rollen */
+				return zichtbaar(e) && (Date.now() - geklikt < 60000 || !e.closest('.pms-vat-number'));
+			}).sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
+			if (!lijst.length) { return; }
+			geklikt = 0;
+			var fout = lijst[0], vak = fout.closest('.pms-field:not(.pms-field-subscriptions)') || fout;
+			var veld = vak === fout ? null : Array.prototype.filter.call(vak.querySelectorAll('input:not([type="hidden"]), select, textarea'), function (e) { return e.getClientRects().length > 0; })[0];
+			if (!veld) { veld = fout; fout.setAttribute('tabindex', '-1'); }
+			veld.focus({ preventScroll: true });
+			var rustig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+			window.scrollTo({ top: Math.max(0, vak.getBoundingClientRect().top + window.pageYOffset - 90), behavior: rustig ? 'auto' : 'smooth' });
+		};
+		if (form) {
+			document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#pms_register-form input[type="submit"]')) { geklikt = Date.now(); } }, true);
+			if (window.MutationObserver) {
+				new MutationObserver(function (w) {
+					var nieuw = w.some(function (m) { return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && (n.matches(FOUT) || n.querySelector(FOUT)); }); });
+					if (nieuw) { clearTimeout(wacht); wacht = setTimeout(naarFout, 120); } /* na het rollen dat de plugin zelf start */
+				}).observe(form, { childList: true, subtree: true });
+			}
+			window.addEventListener('load', function () { setTimeout(naarFout, 300); }); /* melding die al in de pagina staat */
+		}
+	} catch (e) {}
+
+	/* Cookies in de voet: opent altijd, ook als Complianz nog aan het laden is */
+	try {
+		document.addEventListener('click', function (e) {
+			var knop = e.target.closest && e.target.closest('.ifa-cookies');
+			if (!knop) { return; }
+			var keer = 0;
+			(function kijk() {
+				var b = document.querySelector('.cmplz-cookiebanner.cmplz-show');
+				if (b && b.getClientRects().length) { return; }
+				if (keer > 0 && typeof window.cmplz_set_banner_status === 'function') { window.cmplz_set_banner_status('show'); }
+				if (keer++ < 25) { setTimeout(kijk, 200); }
+			})();
+		});
+		/* Links in de cookiemelding in een nieuw tabblad, zodat een ingevuld formulier blijft staan */
+		document.addEventListener('click', function (e) {
+			var a = e.target.closest && e.target.closest('#cmplz-cookiebanner-container a[href], .cmplz-cookiebanner a[href]');
+			if (a && /^https?:/.test(a.href) && a.getAttribute('href').charAt(0) !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
+		}, true);
+	} catch (e) {}
+})();
+</script>
+<script id="ifa-land-js">
+(function () {
+	/* Land: drie keuzevakjes en "Ander land". Het selectveld van de plugin blijft de bron; de vakjes zetten daar de waarde van en melden de wijziging
+	   zoals de lijst dat zelf doet, zodat btw, totaal en btw-nummer meelopen. De vakjes zelf worden niet meegestuurd (form="ifa-los").
+	   Werkt dit script niet, dan blijft gewoon de lijst staan. */
+	try {
+		var LANDEN = { FR: 'Frankrijk', NL: 'Nederland', BE: 'België' }, ander = false, gekoppeld = false;
+		var veld = function () { return document.querySelector('#pms_register-form select#pms_billing_country'); };
+		var bouw = function () {
+			var s = veld(), li = s && s.closest('li');
+			if (!li || li.querySelector('.ifa-landen')) { return; }
+			for (var c in LANDEN) { if (!s.querySelector('option[value="' + c + '"]')) { return; } }
+			var f = document.createElement('fieldset'), h = '<legend>Land <span aria-hidden="true">*</span></legend><div>';
+			for (var k in LANDEN) { h += '<label><input type="radio" name="ifa_land" form="ifa-los" value="' + k + '"><span>' + LANDEN[k] + '</span></label>'; }
+			f.className = 'ifa-landen';
+			f.innerHTML = h + '<label><input type="radio" name="ifa_land" form="ifa-los" value="ander"><span>Ander land</span></label></div><p>Kies je land in de lijst:</p>';
+			li.insertBefore(f, li.firstChild);
+			li.classList.add('ifa-land');
+		};
+		/* Vakjes en lijst laten zien wat het veld van de plugin nu heeft */
+		var volg = function () {
+			bouw();
+			var s = veld(), li = s && s.closest('li.ifa-land');
+			if (!li) { return; }
+			var keus = ander || (s.value && !LANDEN[s.value]) ? 'ander' : s.value;
+			li.querySelectorAll('.ifa-landen input').forEach(function (r) { r.checked = r.value === keus; });
+			li.classList.toggle('ifa-land-lijst', keus === 'ander');
+		};
+		var kies = function (waarde) {
+			var s = veld();
+			if (!s) { return; }
+			ander = waarde === 'ander';
+			if (!ander && s.value !== waarde) {
+				s.value = waarde;
+				if (window.jQuery) { jQuery(s).trigger('change').trigger('chosen:updated'); }
+				else { s.dispatchEvent(new Event('change', { bubbles: true })); }
+			}
+			volg();
+		};
+		document.addEventListener('change', function (e) {
+			if (e.target && e.target.name === 'ifa_land') { kies(e.target.value); }
+			else if (e.target && e.target.id === 'pms_billing_country') { ander = false; volg(); }
+		});
+		/* De lijst op de laptop (chosen) meldt een keuze alleen via jQuery */
+		var koppel = function () {
+			if (!gekoppeld && window.jQuery) { gekoppeld = true; jQuery(document).on('change', '#pms_billing_country', function () { ander = false; volg(); }); }
+			volg();
+		};
+		koppel();
+		document.addEventListener('DOMContentLoaded', koppel);
+		window.addEventListener('load', koppel);
+		window.addEventListener('pageshow', koppel);
+		/* De plugin kan de factuurgegevens vervangen door een kopie: dan opnieuw gelijkzetten */
+		var form = document.querySelector('#pms_register-form');
+		if (form && window.MutationObserver) {
+			var laatste = veld();
+			new MutationObserver(function () { if (veld() !== laatste) { laatste = veld(); volg(); } }).observe(form, { childList: true, subtree: true });
+		}
+	} catch (e) {}
+})();
+</script>
 		<?php
 	}, 1 );
 
@@ -144,15 +268,20 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 		?>
 <style id="ifa-css">
 /* 1. Oude site uit beeld (staat nog in de broncode, is niet te zien, aan te klikken of met Tab te bereiken) */
-body.ifa > #canet-slot, body.ifa > div:has(> #canet), body.ifa #canet,
+body.ifa #canet-slot, body.ifa #canet,
 body.ifa .et-l--header, body.ifa .et-l--footer,
 body.ifa .if-tools-wrap, body.ifa .lightbox-overlay, body.ifa > [class*="lightbox-con"],
 body.ifa .et_pb_scroll_top, body.ifa #if-naar-boven, body.ifa .nlfr-oproep-wrap { display: none !important; }
+
+/* Lege ruimte van de netwerkbalk: losse regels, zodat een browser die :has() niet kent alleen die ene regel overslaat */
+body.ifa > div[style*="min-height:66px"], body.ifa > div[style*="min-height: 66px"] { display: none !important; }
+body.ifa > div:has(> #canet) { display: none !important; }
 
 /* De zwevende knop "Manage consent" van Complianz staat als "Cookies" in de voet (toestemming intrekken moet mogelijk blijven) */
 body.ifa #cmplz-manage-consent { display: none !important; }
 
 /* 2. Raam */
+@media (scripting: enabled) { body.ifa #page-container :is(.ifa-kop, .ifa-uitleg) { display: none; } } /* pas tonen als het script ze bovenaan heeft gezet */
 body.ifa { background: #fff !important; margin: 0; color: #2b2b2b; font: 400 17px/1.6 Mulish, system-ui, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; align-content: start; }
 body.ifa > .ifa-kop { grid-row: 1; } body.ifa > .ifa-uitleg { grid-row: 2; } body.ifa > #page-container { grid-row: 3; } body.ifa > .ifa-voet { grid-row: 4; }
 body.ifa #page-container { padding: 0 !important; margin: 0 !important; min-width: 0; background: none; overflow: visible; }
@@ -198,7 +327,7 @@ body.ifa:not(.ifa-registreren) .ifa-uitleg { padding-bottom: 20px; }
 .ifa-voet .ifa-cookies { min-height: 48px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #800000; font: inherit; cursor: pointer; }
 .ifa-voet p { margin: 4px 0 0; padding: 0; text-align: center; font-size: 15px; line-height: 1.5; color: #5a4a48; }
 body.ifa a:hover { text-decoration: underline; }
-body.ifa a:focus-visible, body.ifa input:focus-visible { outline: 3px solid #800000 !important; outline-offset: 2px; }
+body.ifa a:focus-visible, body.ifa button:focus-visible, body.ifa input:focus-visible, body.ifa .ifa-voet .ifa-cookies:focus-visible { outline: 3px solid #800000 !important; outline-offset: 2px; }
 
 /* 3. Formulieren van PMS: één kolom, label boven het veld */
 body.ifa :is(.pms-form, .pms-form-design-wrapper), body.ifa :is(.pms-form, .pms-form-design-wrapper) * { font-family: Mulish, system-ui, sans-serif; }
@@ -240,6 +369,23 @@ body.ifa #pms-paygates-inner input[value="paypal_connect"] + span { background-p
 
 body.ifa #pms-stripe-payment-elements { width: 100% !important; max-width: none !important; margin: 0 !important; }
 
+/* 4b. Land: zelfde vakjes als de betaalkeuze; de lijst van de plugin verschijnt alleen bij "Ander land" */
+body.ifa #main-content .ifa-landen { min-width: 0; margin: 0; padding: 0; border: 0; }
+body.ifa #main-content .ifa-landen legend { float: none; width: auto; margin: 0 0 6px; padding: 0; border: 0; font-size: 17px; font-weight: 600; line-height: 1.4; color: #2b2b2b; }
+body.ifa #main-content .ifa-landen > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+body.ifa #main-content .ifa-landen label { position: relative !important; top: 0 !important; left: 0 !important; display: block !important; visibility: visible !important; opacity: 1 !important; transform: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; cursor: pointer; pointer-events: auto !important; }
+body.ifa #main-content .ifa-landen input { appearance: auto !important; position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 !important; accent-color: #800000; }
+body.ifa #main-content .ifa-landen label span { display: flex; align-items: center; min-height: 52px; padding: 0 6px 0 41px; border: 1px solid #8f7b79; border-radius: 8px; font-size: 17px; font-weight: 600; line-height: 1.2; color: #2b2b2b; }
+body.ifa #main-content .ifa-landen input:checked + span { padding: 0 5px 0 40px; border: 2px solid #800000; background: rgba(128, 0, 0, .04); }
+body.ifa #main-content .ifa-landen > p { display: none; margin: 12px 0 6px; padding: 0; font-size: 17px; line-height: 1.4; color: #2b2b2b; }
+body.ifa #main-content .ifa-land-lijst .ifa-landen > p { display: block; }
+body.ifa #main-content .ifa-land:not(.ifa-land-lijst) > :is(select, .chosen-container) { display: none !important; }
+body.ifa #main-content .pms-form li.ifa-land > label[for="pms_billing_country"] { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%); }
+body.ifa #main-content li.ifa-land.pms-field-error .ifa-landen label span { border-color: #b3261e; }
+/* Zoekveld in de lijst: één dunne rand */
+body.ifa #main-content .pms-form .chosen-container .chosen-search input[type="text"], body.ifa #main-content .pms-form .chosen-container .chosen-search input[type="text"]:focus { height: 48px !important; border: 1px solid #8f7b79 !important; outline: 0 !important; box-shadow: none !important; }
+@media (min-width: 640px) { body.ifa #main-content .ifa-landen > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* 5. Aankoop, toestemming en de knop */
 body.ifa #pms_register-form .pms-price-breakdown__holder { padding-bottom: 0 !important; }
 body.ifa #pms_register-form .pms-price-breakdown table, body.ifa #pms_register-form .pms-price-breakdown :is(tr, td) { background: none !important; border: 0 !important; }
@@ -256,6 +402,14 @@ body.ifa .pms-form input[type="submit"]:hover { background: #5c0000 !important; 
 body.ifa #pms_register-form input[type="submit"][style*="none"] { display: none !important; } /* PayPal gekozen: de plugin verbergt deze knop zelf */
 body.ifa #pms-paypal-connect { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 body.ifa #pms-paygate-extra-fields-paypal_connect__placeholder { max-width: none !important; margin: 0 !important; }
+
+/* "Ga terug" bij betaalmethode bijwerken, opzeggen, annuleren, verlengen: rustige tweede knop, met ruimte ertussen tegen een verkeerde klik */
+body.ifa #main-content input[type="submit"][name="pms_redirect_back"] { display: block; width: 100% !important; max-width: none !important; min-height: 52px; height: auto !important; margin: 12px 0 0 !important; padding: 12px 20px !important; border: 0 !important; border-radius: 8px !important; background: #f3e6e6 !important; color: #800000 !important; font: 700 17px/1.4 Mulish, system-ui, sans-serif !important; cursor: pointer; }
+body.ifa #main-content input[type="submit"][name="pms_redirect_back"]:hover { background: #ead6d6 !important; }
+/* Zelfde formulieren: betaalblok even breed als de knoppen, zonder kader */
+body.ifa #main-content .pms-form:not(#pms_register-form) :is(#pms-paygates-wrapper, #pms-stripe-connect, #pms-credit-card-information, .pms-section-billing-details, .pms-price-breakdown__holder) { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 24px 0 !important; border: 0 !important; border-top: 1px solid #ecdcdc !important; border-radius: 0 !important; background: none !important; }
+body.ifa #main-content .pms-form:not(#pms_register-form) .pms-paygates-holder { position: static !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+body.ifa #main-content .pms-form:not(#pms_register-form) > p, body.ifa #main-content .pms-form:not(#pms_register-form) .pms-form-fields-wrapper > p { margin: 0 0 16px; padding: 0; font-size: 17px; line-height: 1.5; color: #2b2b2b; }
 
 /* 6. Meldingen van de plugin */
 body.ifa .pms_field-errors-wrapper p, body.ifa .pms-stripe-error-message { margin: 6px 0 0 !important; padding: 0 !important; font-size: 16px !important; line-height: 1.4 !important; color: #b3261e !important; }

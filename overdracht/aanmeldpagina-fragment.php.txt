@@ -45,7 +45,7 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 		return $klassen;
 	} );
 
-	/** Kop en uitleg, direct na <body>. */
+	/** Kop en uitleg. */
 	function if_afreken_kop() {
 		static $klaar = false;
 		$pagina = if_afreken_pagina();
@@ -89,9 +89,9 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 <section class="ifa-uitleg"><h1><?php echo esc_html( $titels[ $pagina ] ); ?></h1></section>
 		<?php endif;
 	}
-	add_action( 'wp_body_open', 'if_afreken_kop', 1 );
+	/* Niet via wp_body_open: Divi gooit die uitvoer weg bij een eigen header-template (gemeten 20-12-2026). De kop komt in wp_footer, CSS en het script zetten hem bovenaan. */
 
-	/** Voet en klein script, onderaan de pagina. Vangnet: roept het thema wp_body_open niet aan, dan komt de kop hier; CSS zet hem bovenaan. */
+	/** Kop, voet en klein script, onderaan de broncode; CSS zet de kop bovenaan. */
 	add_action( 'wp_footer', function () {
 		$pagina = if_afreken_pagina();
 		if ( ! $pagina ) { return; }
@@ -111,6 +111,10 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 (function () {
 	/* Alleen tekst en adressen; het formulier zelf, de velden en het versturen blijven ongemoeid. */
 	try {
+		/* Kop en uitleg ook in de volgorde van de broncode bovenaan (toetsenbord en schermlezer) */
+		var kop = document.querySelector('body > .ifa-kop'), uit = document.querySelector('body > .ifa-uitleg');
+		if (uit) { document.body.insertBefore(uit, document.body.firstChild); }
+		if (kop) { document.body.insertBefore(kop, document.body.firstChild); }
 		/* Aanmelden: prijs en verlenging vlak boven de knop van Stripe of PayPal */
 		var aankoop = document.querySelector('#pms_register-form .pms-price-breakdown__holder');
 		if (aankoop && !document.querySelector('.ifa-regel')) {

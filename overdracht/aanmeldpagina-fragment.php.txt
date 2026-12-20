@@ -163,7 +163,7 @@ if ( ! function_exists( 'if_afreken_pagina' ) ) {
 			if (!veld) { veld = fout; fout.setAttribute('tabindex', '-1'); }
 			veld.focus({ preventScroll: true });
 			/* Melding van Stripe: de rode velden staan erboven, dus naar het begin van het betaalblok */
-			if (fout.matches('.pms-stripe-error-message')) { vak = document.querySelector('#pms-stripe-connect') || vak; }
+			vak = fout.closest('#pms-stripe-connect') || vak;
 			var rustig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 			window.scrollTo({ top: Math.max(0, vak.getBoundingClientRect().top + window.pageYOffset - 90), behavior: rustig ? 'auto' : 'smooth' });
 		};

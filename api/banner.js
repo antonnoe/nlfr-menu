@@ -21,7 +21,7 @@
 
 import crypto from "node:crypto";
 import { setJSON, kvBeschikbaar } from "../lib/store.js";
-import { valideer, effectieveStand, eerstvolgende } from "../lib/banner.js";
+import { valideer, effectieveStand, eerstvolgende, metExtra } from "../lib/banner.js";
 import { leesBanner, leesBannerStrikt, KV_SLEUTEL_BANNER as KV_SLEUTEL } from "../lib/banner-opslag.js";
 
 function leesToken(req) {
@@ -73,9 +73,13 @@ export default async function handler(req, res) {
     // `aan` is hier de EFFECTIEVE stand (zie effectieveStand in lib/banner.js):
     // zonder "ja" voor een donderdag die nog niet voorbij is, is het false.
     // `aanIngesteld` is de ruwe stand in het record, voor de beheerpagina.
-    const stand = effectieveStand(uit);
+    // Een extra bijeenkomst (lib/extra-bijeenkomsten.js) die nu in beeld hoort,
+    // neemt titel, regel en tijden over; velden die afnemers al kenden blijven
+    // gelijk, `extra` is er alleen bij bij zo'n bijeenkomst.
+    const getoond = metExtra(uit);
+    const stand = effectieveStand(getoond);
     return res.status(200).json({
-      ...uit,
+      ...getoond,
       aanIngesteld: uit.aan,
       aan: stand.aan,
       datum: stand.datum,

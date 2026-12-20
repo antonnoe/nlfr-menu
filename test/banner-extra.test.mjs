@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { STANDAARD, effectieveStand, metExtra, actieveExtra, bannerHTML } from "../lib/banner.js";
+import { STANDAARD, volgendeDatum, cafeJeudiZetten, effectieveStand, metExtra, actieveExtra, bannerHTML } from "../lib/banner.js";
 import { EXTRA_BIJEENKOMSTEN } from "../lib/extra-bijeenkomsten.js";
 
 const UIT = { ...STANDAARD, aan: false, aanTot: null };
@@ -52,26 +52,37 @@ test("op de dag zelf tot de eindtijd, daarna weg", () => {
   assert.equal(actieveExtra(p("2026-12-27", "09:00")), null);
 });
 
-test("donderdag 24 december: de donderdag begint eerst, na 19:30 komt de extra", () => {
-  const ochtend = p("2026-12-24", "09:00");
-  assert.equal(metExtra(DON24, ochtend), DON24, "onveranderd: de gewone donderdag");
-  assert.match(bannerHTML(metExtra(DON24, ochtend), ochtend), /Donderdag 24 december van 18:00 tot \+\/- 19:30/);
-  const avond = p("2026-12-24", "18:45");
-  assert.equal(metExtra(DON24, avond), DON24);
-  const laat = p("2026-12-24", "19:30");
-  const r = metExtra(DON24, laat);
-  assert.equal(r.titel, "Café Jeudi du Matin");
-  assert.match(bannerHTML(r, laat), /Zaterdag 26 december/);
-  assert.equal(metExtra(DON24, p("2026-12-25", "12:00")).titel, "Café Jeudi du Matin");
+test("donderdag 24 december is vervallen: ook met een oud ja staat alleen de extra van 26 december er, vanaf 24 december 00:00", () => {
+  for (const [d, t] of [["2026-12-24", "00:00"], ["2026-12-24", "09:00"], ["2026-12-24", "18:45"], ["2026-12-25", "12:00"]]) {
+    const nu = p(d, t);
+    assert.equal(effectieveStand(DON24, nu).aan, false, "de donderdag zelf telt niet meer");
+    const r = metExtra(DON24, nu);
+    assert.equal(r.titel, "Café Jeudi du Matin");
+    assert.match(bannerHTML(r, nu), /Zaterdag 26 december van 10:00 tot 11:00/);
+    assert.doesNotMatch(bannerHTML(r, nu), /Donderdag/);
+  }
+  assert.equal(bannerHTML(DON24, p("2026-12-23", "23:00")), "");
+});
+
+test("vervallen datums: eerstvolgende en ja van de redactie springen naar 7 januari", () => {
+  assert.equal(volgendeDatum(STANDAARD, p("2026-12-21", "12:00")), "2027-01-07");
+  assert.equal(volgendeDatum(STANDAARD, p("2026-12-24", "12:00")), "2027-01-07");
+  assert.equal(volgendeDatum(STANDAARD, p("2026-12-17", "12:00")), "2026-12-17");
+  const z = cafeJeudiZetten(STANDAARD, true, p("2026-12-21", "12:00"));
+  assert.equal(z.record.aanTot, "2027-01-07");
+  assert.deepEqual(z.record.overslaan, [], "niets extra opgeslagen in het record");
 });
 
 test("donderdag 31 december en vrijdag 1 januari: jaarwisseling", () => {
   assert.equal(actieveExtra(p("2026-12-29", "23:59")), null);
   assert.equal(actieveExtra(p("2026-12-30", "00:00")).datum, "2027-01-01");
-  assert.equal(metExtra(DON31, p("2026-12-31", "12:00")), DON31, "donderdag eerst");
-  const na = metExtra(DON31, p("2026-12-31", "20:00"));
-  assert.equal(na.titel, "Café Jeudi du Matin");
-  assert.match(bannerHTML(na, p("2026-12-31", "20:00")), /Vrijdag 1 januari van 10:00 tot 11:00/);
+  for (const t of ["00:00", "12:00", "20:00"]) {
+    const nu = p("2026-12-31", t);
+    assert.equal(effectieveStand(DON31, nu).aan, false, "31 december is vervallen");
+    const r = metExtra(DON31, nu);
+    assert.equal(r.titel, "Café Jeudi du Matin");
+    assert.match(bannerHTML(r, nu), /Vrijdag 1 januari van 10:00 tot 11:00/);
+  }
   assert.ok(actieveExtra(p("2027-01-01", "10:59")));
   assert.equal(actieveExtra(p("2027-01-01", "11:00")), null);
   assert.equal(actieveExtra(p("2027-01-02", "09:00")), null);

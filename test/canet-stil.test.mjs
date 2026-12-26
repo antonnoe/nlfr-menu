@@ -44,6 +44,43 @@ test("Word abonnee: instelbaar, standaard het adres van canet.js, geen vreemde a
   assert.equal(stil.abonnementVoor("/abonnement"), "/abonnement");
 });
 
+// Een klein nep-document, net genoeg om de balk te bouwen en de links te lezen.
+function links(kenmerken) {
+  const maak = (naam) => ({
+    naam, kinderen: [], kenmerken: {}, style: { cssText: "" }, className: "",
+    appendChild(k) { this.kinderen.push(k); return k; },
+    setAttribute(n, w) { this.kenmerken[n] = w; },
+    getAttribute(n) { return this.kenmerken[n] ?? null; },
+    removeAttribute(n) { delete this.kenmerken[n]; },
+    insertAdjacentHTML() {}, addEventListener() {},
+  });
+  const slot = Object.assign(maak("div"), { kenmerken });
+  const ctx = {
+    document: { body: maak("body"), head: maak("head"), documentElement: { style: { setProperty() {} } }, currentScript: null,
+      getElementById: (id) => (id === "canet-slot" ? slot : null), createElement: maak, createTextNode: (t) => t, addEventListener() {} },
+    location: { hostname: "infofrankrijk-next.vercel.app" }, window: {},
+  };
+  ctx.window.self = ctx.window.top = ctx.window;
+  vm.createContext(ctx);
+  vm.runInContext(bron, ctx);
+  const uit = [];
+  (function loop(e) { if (e.naam === "a") uit.push([e.textContent, e.href, e.kenmerken["aria-current"] ?? ""]); (e.kinderen ?? []).forEach(loop); })(slot);
+  return uit;
+}
+
+test("data-thuis: alleen de eigen naam krijgt een ander adres, zonder het kenmerk verandert er niets", () => {
+  const gewoon = links({ "data-site": "infofrankrijk.com" });
+  assert.deepEqual(gewoon[0], ["Infofrankrijk", "https://infofrankrijk.com/", "true"]);
+  const thuis = links({ "data-site": "infofrankrijk.com", "data-thuis": "/" });
+  assert.deepEqual(thuis[0], ["Infofrankrijk", "/", "true"]);
+  assert.deepEqual(thuis.slice(1), gewoon.slice(1));
+  for (const w of ["", null, "javascript:alert(1)", "//elders.nl"]) assert.equal(stil.thuisVoor(w), "", String(w));
+  assert.deepEqual(links({ "data-site": "infofrankrijk.com", "data-thuis": "javascript:alert(1)" }), gewoon);
+  assert.deepEqual(links({ "data-site": "communitiesabroad.com", "data-thuis": "/" }).filter((l) => l[1] === "/").map((l) => l[0]), ["Communities Abroad"]);
+  // een andere site blijft naar het lijstadres van Infofrankrijk wijzen
+  assert.ok(links({ "data-site": "nederlanders.fr" }).some(([t, h]) => t === "Infofrankrijk" && h === "https://infofrankrijk.com/"));
+});
+
 test("alle CSS-regels beginnen met #canet-stil (niets lekt naar de gastsite)", () => {
   const css = bron.match(/var CSS =([\s\S]*?);\n\n/)[1];
   const plat = [...css.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join("").replace(/@media[^{]*\{/g, "");

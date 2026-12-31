@@ -21,7 +21,7 @@
 
 import crypto from "node:crypto";
 import { setJSON, kvBeschikbaar } from "../lib/store.js";
-import { valideer, effectieveStand, eerstvolgende, metExtra } from "../lib/banner.js";
+import { valideer, effectieveStand, eerstvolgende, metExtra, donderdagStand, vervallenDatums } from "../lib/banner.js";
 import { leesBanner, leesBannerStrikt, KV_SLEUTEL_BANNER as KV_SLEUTEL } from "../lib/banner-opslag.js";
 
 function leesToken(req) {
@@ -84,6 +84,10 @@ export default async function handler(req, res) {
       aan: stand.aan,
       datum: stand.datum,
       volgende: eerstvolgende(uit),
+      // Alleen toegevoegd (31-12-2026): de keuze voor de eerstvolgende donderdag en
+      // de donderdagen die vervallen. Kalender Frankrijk leest `vervallen`.
+      donderdag: donderdagStand(uit),
+      vervallen: vervallenDatums(uit),
       bron,
       bijgewerkt: new Date().toISOString(),
     });
@@ -127,7 +131,7 @@ export default async function handler(req, res) {
         fout: "Het bestaande record kon niet worden gelezen; er is niets opgeslagen. Probeer het zo opnieuw.",
       });
     }
-    const samen = valideer({ ...uitslag.record, aanTot: bestaand.aanTot });
+    const samen = valideer({ ...uitslag.record, aanTot: bestaand.aanTot, afgezegd: bestaand.afgezegd });
     const record = samen.ok ? samen.record : { ...uitslag.record, aanTot: null };
 
     try {

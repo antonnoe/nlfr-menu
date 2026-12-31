@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   let bestaand;
   try { bestaand = (await leesBannerStrikt()).record; }
   catch { return res.status(503).json({ ok: false, fout: "Het bestaande record kon niet worden gelezen; er is niets opgeslagen." }); }
-  const samen = valideer({ ...uitslag.record, aanTot: bestaand.aanTot });
+  const samen = valideer({ ...uitslag.record, aanTot: bestaand.aanTot, afgezegd: bestaand.afgezegd });
   const record = samen.ok ? samen.record : { ...uitslag.record, aanTot: null };
   try { await setJSON(KV_SLEUTEL_BANNER, record); }
   catch (e) { return res.status(500).json({ ok: false, fout: "Opslaan mislukt." }); }

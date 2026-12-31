@@ -6,6 +6,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startNepSessie } from "./fixtures/nep-supabase.mjs";
 
+// Vaste klok (dinsdag 10 november 2026): een extra bijeenkomst die toevallig nu in beeld is, mag deze tests niet breken.
+import { mock } from "node:test";
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-10T10:00:00Z") });
+
 process.env.KV_REST_API_URL = "https://kv.test.invalid";
 process.env.KV_REST_API_TOKEN = "test-token";
 

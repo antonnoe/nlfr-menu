@@ -6,6 +6,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+// Vaste klok (dinsdag 10 november 2026): een extra bijeenkomst die toevallig nu in beeld is, mag deze tests niet breken.
+import { mock } from "node:test";
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-10T10:00:00Z") });
+
 const STARTWAARDE = JSON.parse(fs.readFileSync(new URL("../banner.json", import.meta.url), "utf8"));
 
 function nepRes() {

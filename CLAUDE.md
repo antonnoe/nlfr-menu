@@ -40,3 +40,8 @@ Kort, in deze volgorde, geen herhaling van stappen:
 - Café Jeudi aanpassen gaat via `api/redactie-banner.js` (sessie in plaats van BANNER_TOKEN); `/api/banner` blijft ongewijzigd, ook voor het menu.
 - Gearchiveerd in `archief/` (niet verwijderd): review.html, regie.html, banner-beheer.html, selectie.html en de vorige redactie.html (`redactie-oud.html`). `/review`, `/regie`, `/banner-beheer`, `/selectie` en `/archief/*` sturen via vercel.json door naar `/redactie` (`/archief` zelf is archief.html en blijft staan). De API's (`api/review.js`, `api/selectie.js`, `api/regie.js`, `api/banner.js`) blijven bestaan: de nieuwe tool en de crons gebruiken ze. Tests die de gearchiveerde HTML lezen wijzen naar `archief/`.
 - Niet aanraken: index.html (behalve ADMIN_LINKS), /api/actueel*, /api/banner (lezen), de crons, actueel.html.
+
+## 31 december 2026: schakelaar in het beheer van Nederlanders.fr
+- Besluit eigenaar: Café Jeudi wel of niet zet je in https://www.nederlanders.fr/beheer/cafejeudi. Het record blijft hier; de tab in nieuws.infofrankrijk.com/redactie schrijft hetzelfde.
+- `POST /api/cafejeudi` accepteert daarvoor het ondertekende OIDC-bewijs van Vercel van project nlfr-v2, productie (`lib/vercel-oidc.js`, geen gedeelde sleutel): alleen `zet` en `proef`.
+- "Nee" bewaart de donderdag in `afgezegd` en geldt alleen voor die ene donderdag. `GET /api/banner` heeft daarvoor `donderdag` ({datum, stand: ja, nee of open}) en `vervallen` (vaste lijst, `overslaan` en `afgezegd`); Kalender Frankrijk leest `vervallen`. Tests: `test/cafejeudi-forum.test.mjs`.
